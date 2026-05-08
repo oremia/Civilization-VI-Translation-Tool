@@ -378,10 +378,11 @@ function computeDisplayOrder() {
     return orderedTags;
 }
 
-function applyFilters() {
+function applyFilters(preservePage = false) {
     const searchQuery = searchInput.value.toLowerCase();
     const showDiffOnly = filterDiff.checked;
     const showMissingTarget = filterMissingTarget.checked;
+    const savedPage = currentPage;
     currentTags = [];
 
     if (orderedDisplayTags.length === 0) {
@@ -428,7 +429,12 @@ function applyFilters() {
         currentTags.push({ tag, filesDict, missingInSome });
     }
     
-    currentPage = 1;
+    const totalPages = Math.ceil(currentTags.length / PAGE_SIZE) || 1;
+    if (preservePage && savedPage <= totalPages) {
+        currentPage = savedPage;
+    } else {
+        currentPage = 1;
+    }
     renderPage();
 }
 
@@ -581,7 +587,8 @@ window.quickCopy = function(tag, refFileId) {
         const targetEntry = tagData[targetFileId];
         targetEntry.textNode.textContent = refText;
         targetEntry.value = refText;
-        applyFilters(); 
+        hasUnsavedChanges = true;
+        applyFilters(true); // 保持当前页
     }
     showToast('已采纳翻译');
 };
@@ -656,10 +663,19 @@ window.fillMissingTag = function(tag, textValue = null) {
     }
     newNode.setAttribute('Language', langAttr);
 
+    // 构建三行格式：
+    // <Replace Tag="..." Language="...">
+    //     <Text>...</Text>
+    // </Replace>
+    const innerIndent = targetFile.doc.createTextNode('\n\t\t\t');
     const newTextNode = targetFile.doc.createElement('Text');
     const initialText = textValue !== null ? textValue : tagData[refFileId].value;
     newTextNode.textContent = initialText;
+    const closingIndent = targetFile.doc.createTextNode('\n\t\t');
+
+    newNode.appendChild(innerIndent);
     newNode.appendChild(newTextNode);
+    newNode.appendChild(closingIndent);
 
     const whitespace1 = targetFile.doc.createTextNode('\n\t\t');
     
@@ -682,10 +698,42 @@ window.fillMissingTag = function(tag, textValue = null) {
 
     hasUnsavedChanges = true;
     showToast(`成功补全词条: ${tag}`);
-    applyFilters();
+    applyFilters(true); // 保持当前页
 };
 
+// 全局格式化 XML 文档，确保所有的 Replace 和 Row 都保持三行缩进格式
+function formatXmlDoc(xmlDoc) {
+    const nodes = xmlDoc.querySelectorAll('Replace, Row');
+    nodes.forEach(node => {
+        const textNode = node.querySelector('Text');
+        if (textNode) {
+            // 移除当前节点内部纯粹的空白文本节点（防止缩进叠加）
+            const childNodes = Array.from(node.childNodes);
+            childNodes.forEach(child => {
+                if (child.nodeType === Node.TEXT_NODE && child.textContent.trim() === '') {
+                    node.removeChild(child);
+                }
+            });
+            
+            // 插入标准的三行缩进
+            const innerIndent = xmlDoc.createTextNode('\n\t\t\t');
+            const closingIndent = xmlDoc.createTextNode('\n\t\t');
+            
+            node.insertBefore(innerIndent, textNode);
+            
+            if (textNode.nextSibling) {
+                node.insertBefore(closingIndent, textNode.nextSibling);
+            } else {
+                node.appendChild(closingIndent);
+            }
+        }
+    });
+}
+
 function triggerDownload(xmlDoc, filename) {
+    // 导出前执行一次全局格式化修复
+    formatXmlDoc(xmlDoc);
+
     const serializer = new XMLSerializer();
     let xmlString = serializer.serializeToString(xmlDoc);
     
