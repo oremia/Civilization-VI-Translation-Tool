@@ -59,11 +59,7 @@
             </header>
             
             <div class="table-container">
-                <div class="pagination" id="pagination-controls" style="display: none;">
-                    <button id="prev-page" class="icon-btn">上一页</button>
-                    <span id="page-info"></span>
-                    <button id="next-page" class="icon-btn">下一页</button>
-                </div>
+
                 <table id="translation-table" style="display: none;">
                     <thead>
                         <tr id="table-header-row">
@@ -75,6 +71,11 @@
                         <!-- 动态生成的词条行 -->
                     </tbody>
                 </table>
+                <div class="pagination" id="pagination-controls" style="display: none;">
+                    <button id="prev-page" class="icon-btn">上一页</button>
+                    <span id="page-info"></span>
+                    <button id="next-page" class="icon-btn">下一页</button>
+                </div>
                 <div id="empty-state" class="empty-state">
                     <div class="empty-icon">📂</div>
                     <h3>等待上传文件</h3>
