@@ -14,7 +14,7 @@ let dropTargetId = null;
 let dropIsBottom = false;
 let hasUnsavedChanges = false; // Unsaved changes flag
 
-// UI Elements
+// UI Elements 2026/05/26
 const fileUpload = document.getElementById('file-upload');
 const fileList = document.getElementById('file-list');
 const fileCount = document.getElementById('file-count');
